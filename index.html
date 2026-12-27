@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dart-Zähler</title>
-<meta name="claude:search" content="Dart-Zähler für 301, 501 und 701 mit antippbarer Dartscheibe. Antippen zählt einfach, nach oben ziehen Doppel, nach unten ziehen Triple. Dunkle Oberfläche für das Handy.">
+<meta name="claude:search" content="Dart-Zähler für 301, 501 und 701 mit antippbarer Dartscheibe. Antippen zählt einfach, nach außen ziehen Doppel, zur Mitte ziehen Triple. Dunkle Oberfläche für das Handy.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#111418">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -61,7 +61,7 @@ tr.on{background:#3a3318}td.closed{color:#4ade80}td.pts{color:#f5c542}
     <div class="row"><button id="less">Spieler weniger</button><button id="more">Spieler mehr</button></div>
     <button class="main" id="go">Spiel starten</button>
     <button class="hide" id="back">Zurück zum laufenden Spiel</button>
-    <p style="color:#9aa4b2">Tippen: einfach. Halten und nach oben ziehen: Doppel. Nach unten: Triple. Seitlich wegziehen: Abbruch.</p>
+    <p style="color:#9aa4b2">Tippen: einfach. Halten und nach außen ziehen: Doppel. Zur Mitte ziehen: Triple. Quer wegziehen: Abbruch.</p>
   </div>
   <div id="game" class="hide">
     <div id="players"></div>
@@ -109,9 +109,12 @@ function highlight(t){
   e.setAttribute('d',`M${q(R.d2,a)}A${R.d2} ${R.d2} 0 0 1 ${q(R.d2,b)}L${q(R.outer,b)}A${R.outer} ${R.outer} 0 0 0 ${q(R.outer,a)}Z`);
 }
 /* Wurf aus Zielfeld + Ziehrichtung. null = Abbruch. Bull: n=25, Mitte zählt als Doppel */
-function dart(t,dx,dy){
+function dart(t,x,y){
+  /* Ziehweg entlang der Linie Scheibenmitte - Tipppunkt: + nach außen, - zur Mitte */
+  const c=$('board').getScreenCTM(), ux=drag.x-c.e, uy=drag.y-c.f, len=Math.hypot(ux,uy)||1;
+  const dx=x-drag.x, dy=y-drag.y, rad=(dx*ux+dy*uy)/len;
   let m=1;
-  if(dy<-30) m=2; else if(dy>30) m=3; else if(Math.abs(dx)>60) return null;
+  if(rad>30) m=2; else if(rad<-30) m=3; else if(Math.hypot(dx,dy)>60) return null;
   if(t.n===50) return m===1?{n:25,m:2,v:50,l:'Bull 50'}:null;
   if(t.n===25) return m===1?{n:25,m:1,v:25,l:'25'}:m===2?{n:25,m:2,v:50,l:'Bull 50'}:null;
   return {n:t.n,m,v:t.n*m,l:['','','D','T'][m]+t.n};
@@ -119,7 +122,7 @@ function dart(t,dx,dy){
 let drag=null;
 const bd=$('board');
 function bubble(e){
-  const d=dart(drag.t,e.clientX-drag.x,e.clientY-drag.y), b=$('bubble');
+  const d=dart(drag.t,e.clientX,e.clientY), b=$('bubble');
   b.textContent=d?(d.l+(d.l===String(d.v)?'':' = '+d.v)):'Abbruch';
   b.classList.remove('hide');
   b.style.left=Math.min(innerWidth-80,Math.max(80,drag.x))+'px';
@@ -136,7 +139,7 @@ bd.addEventListener('pointerdown',e=>{
 bd.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)bubble(e)});
 bd.addEventListener('pointerup',e=>{
   if(!drag||e.pointerId!==drag.id) return;
-  const d=dart(drag.t,e.clientX-drag.x,e.clientY-drag.y); endDrag(); if(d) score(d);
+  const d=dart(drag.t,e.clientX,e.clientY); endDrag(); if(d) score(d);
 });
 bd.addEventListener('pointercancel',endDrag);
 addEventListener('contextmenu',e=>e.preventDefault());
